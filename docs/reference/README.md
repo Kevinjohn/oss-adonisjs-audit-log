@@ -1,5 +1,7 @@
 # API Reference
 
+This section documents the public API of `0.1.0`.
+
 Public package subpaths:
 
 - `@kevinjohn/adonisjs-audit-log` — `AuditLog`, `defineConfig`, `configure`, `errors`, `AUDIT_EVENTS_TABLE`, `createAuditEventsTableV1`, `DEFAULT_REDACTED_KEYS`, `stubsRoot`
