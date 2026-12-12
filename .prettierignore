@@ -1,0 +1,8 @@
+build/
+coverage/
+pnpm-lock.yaml
+*.tgz
+docs/reference/api/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+patches/

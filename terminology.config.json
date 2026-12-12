@@ -1,0 +1,4 @@
+{
+  "dictionary": null,
+  "exemptions": ["package.json", "pnpm-lock.yaml", "patches/**", "docs/reference/api/**"]
+}

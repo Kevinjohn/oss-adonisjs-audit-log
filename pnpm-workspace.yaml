@@ -1,0 +1,12 @@
+allowBuilds:
+  '@swc/core': true
+  better-sqlite3: true
+  esbuild: true
+
+overrides:
+  # Temporary paired override until test-exclude > 8.0.0 adopts glob 15 + minimatch 11 (Kevinjohn/oss-adonisjs-repos#11).
+  test-exclude>glob: ^15.0.0
+  minimatch@>=7.0.0 <11.0.8: ^11.0.8
+
+patchedDependencies:
+  'typedoc@0.28.20': patches/typedoc@0.28.20.patch
