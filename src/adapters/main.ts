@@ -335,6 +335,21 @@ export function fromAdmissionNotification(
     )
   }
 
+  if (event.type === 'admission.invitation_granted') {
+    return applyExtras(
+      {
+        action: event.type,
+        outcome: 'succeeded',
+        source: 'account-admission',
+        operationId: event.operationId,
+        actor: { kind: 'operator' },
+        subject: { type: 'user', id: event.userId },
+        metadata: { initiatedBy: 'operator' },
+      },
+      extras
+    )
+  }
+
   const isOperator = event.source === 'operator'
   const actor: AuditActorInput = isOperator
     ? { kind: 'operator', id: event.actorId }

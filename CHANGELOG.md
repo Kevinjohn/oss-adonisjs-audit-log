@@ -2,6 +2,12 @@
 
 All notable changes to `@kevinjohn/adonisjs-audit-log` are documented in this file.
 
+## 0.2.1 - 2026-12-12
+
+### Fixed
+
+- Added the `admission.invitation_granted` variant to `AdmissionNotificationLike` and `fromAdmissionNotification` so `@kevinjohn/adonisjs-account-admission` `onEvent` callbacks type-check directly without narrowing.
+
 ## 0.2.0 - 2026-12-12
 
 ### Added

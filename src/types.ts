@@ -483,6 +483,16 @@ export type AdmissionNotificationLike =
       /** Present when an operator command made the decision. */
       readonly source?: 'operator'
     }
+  | {
+      /** Operator-granted admission invitation evidence notification type. */
+      readonly type: 'admission.invitation_granted'
+      /** Account identifier granted invitation evidence. */
+      readonly userId: string | number
+      /** Unique operation identifier. */
+      readonly operationId: string
+      /** Always `'operator'` when granted by an operator command. */
+      readonly source: 'operator'
+    }
 
 /** Input for mapping an `@kevinjohn/adonisjs-confirm-action-with-password` outcome into an audit event. */
 export interface PasswordConfirmationEventLike {
