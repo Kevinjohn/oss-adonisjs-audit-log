@@ -1,0 +1,19 @@
+{
+  "name": "audit-log-release-consumer",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@adonisjs/core": "^7.0.0",
+    "@adonisjs/lucid": "^22.0.0",
+    "@kevinjohn/adonisjs-audit-log": "file:./candidate.tgz",
+    "better-sqlite3": "^13.0.0",
+    "luxon": "^3.4.4",
+    "pg": "^8.0.0"
+  },
+  "devDependencies": {
+    "@poppinss/ts-exec": "^1.5.2",
+    "@types/luxon": "^3.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}

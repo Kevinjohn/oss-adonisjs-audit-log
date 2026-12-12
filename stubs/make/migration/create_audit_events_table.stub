@@ -1,0 +1,20 @@
+{{{
+  exports({ to: app.migrationsPath(migrationFile) })
+}}}
+import { BaseSchema } from '@adonisjs/lucid/schema'
+import { AUDIT_EVENTS_TABLE, createAuditEventsTableV1 } from '@kevinjohn/adonisjs-audit-log'
+
+export default class extends BaseSchema {
+  protected tableName = AUDIT_EVENTS_TABLE
+
+  async up() {
+    createAuditEventsTableV1(this.schema, {
+      tableName: this.tableName,
+      dialect: this.db.dialect.name,
+    })
+  }
+
+  async down() {
+    this.schema.dropTable(this.tableName)
+  }
+}
