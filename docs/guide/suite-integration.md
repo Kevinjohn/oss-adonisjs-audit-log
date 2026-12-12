@@ -2,24 +2,32 @@
 
 `@kevinjohn/adonisjs-audit-log/adapters` exports pure structural mappers with zero runtime dependency on sibling packages, so updating `account-kit`, `access-control`, or `masquerade` never forces a coordinated release of `audit-log`.
 
+> [!IMPORTANT]
+> **Dynamic imports inside `config/*.ts`:** AdonisJS loads `config/*.ts` during `app.init()` before service providers boot, while `@kevinjohn/adonisjs-audit-log/services/main` resolves the booted singleton via top-level `await app.booted(...)`. Always use `await import('@kevinjohn/adonisjs-audit-log/services/main')` inside async config callbacks (`config/account_kit.ts`, `config/access_control.ts`, `config/admission.ts`). Controllers and application services can use a regular top-level `import auditLog from '@kevinjohn/adonisjs-audit-log/services/main'`.
+
+See complete, CI-tested wiring across API, Hypermedia, Inertia React, and Inertia Vue in the [Starter Examples Audit Log cookbook](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/blob/main/docs/cookbook/audit-log.md).
+
 ## Account Kit
 
 ```ts
-import auditLog from '@kevinjohn/adonisjs-audit-log/services/main'
 import {
   fromAccountKitCredentialChange,
   fromAccountKitLifecycle,
   fromAccountKitSessionsRevoked,
 } from '@kevinjohn/adonisjs-audit-log/adapters'
 
+// Inside config/account_kit.ts:
 export default defineConfig({
   onCredentialsChangedTransaction: async (user, context, trx) => {
+    const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
     await auditLog.record(fromAccountKitCredentialChange(user, context), { client: trx })
   },
   onSessionsRevokedTransaction: async (user, context, trx) => {
+    const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
     await auditLog.record(fromAccountKitSessionsRevoked(user, context), { client: trx })
   },
   onLifecycleNotification: async (event) => {
+    const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
     await auditLog.record(fromAccountKitLifecycle(event))
   },
 })
@@ -30,19 +38,22 @@ Because `onCredentialsChangedTransaction` and `onSessionsRevokedTransaction` may
 ## Access Control & Masquerade
 
 ```ts
-import auditLog from '@kevinjohn/adonisjs-audit-log/services/main'
-import {
-  fromAccessControlChange,
-  withMasqueradeContext,
-} from '@kevinjohn/adonisjs-audit-log/adapters'
-import { masqueradeAudit } from '@kevinjohn/adonisjs-masquerade/http'
+import { fromAccessControlChange } from '@kevinjohn/adonisjs-audit-log/adapters'
 
 // Inside config/access_control.ts:
 onMembershipChanged: async (change, trx) => {
+  const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
   await auditLog.record(fromAccessControlChange(change), { client: trx })
 }
+```
 
-// Inside any HTTP controller action:
+Inside HTTP controllers (after boot), use a normal top-level import of `auditLog`:
+
+```ts
+import auditLog from '@kevinjohn/adonisjs-audit-log/services/main'
+import { withMasqueradeContext } from '@kevinjohn/adonisjs-audit-log/adapters'
+import { masqueradeAudit } from '@kevinjohn/adonisjs-masquerade/http'
+
 const fields = await masqueradeAudit.fields(ctx)
 await auditLog.record(withMasqueradeContext(baseEvent, fields), { client: trx })
 ```
@@ -50,18 +61,21 @@ await auditLog.record(withMasqueradeContext(baseEvent, fields), { client: trx })
 ## Account Admission & Confirm Action with Password
 
 ```ts
-import auditLog from '@kevinjohn/adonisjs-audit-log/services/main'
-import {
-  fromAdmissionNotification,
-  fromPasswordConfirmation,
-} from '@kevinjohn/adonisjs-audit-log/adapters'
+import { fromAdmissionNotification } from '@kevinjohn/adonisjs-audit-log/adapters'
 
-// Inside config/account_admission.ts:
+// Inside config/admission.ts:
 onEvent: async (event) => {
+  const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
   await auditLog.record(fromAdmissionNotification(event))
 }
+```
 
-// Around password confirmation operations:
+Inside an application service or controller after `confirmations.consume(...)`:
+
+```ts
+import auditLog from '@kevinjohn/adonisjs-audit-log/services/main'
+import { fromPasswordConfirmation } from '@kevinjohn/adonisjs-audit-log/adapters'
+
 await auditLog.record(
   fromPasswordConfirmation({
     step: 'spent',
