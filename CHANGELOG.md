@@ -2,6 +2,14 @@
 
 All notable changes to `@kevinjohn/adonisjs-audit-log` are documented in this file.
 
+## 0.2.0 - 2026-12-12
+
+### Added
+
+- Chronological ordering option `order: 'asc' | 'desc'` (default `'desc'`) on `AuditLog.list()`, with cursor direction encoding and mismatch rejection (`E_AUDIT_INVALID_CURSOR`) while staying backwards-compatible with `v0.1.0` cursors.
+- `AuditLog.iterate(options)` returning an `AsyncGenerator<AuditEventRecord>` backed by bounded keyset pagination (`batchSize`, optional `limit`, and eager option validation).
+- `node ace audit-log:export` Ace command for streaming filtered audit events as newline-delimited JSON (NDJSON) to stdout or `--output=<path>` (defaulting to `--order=asc`).
+
 ## 0.1.0 - 2026-12-12
 
 ### Added

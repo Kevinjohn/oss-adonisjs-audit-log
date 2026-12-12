@@ -9,13 +9,26 @@
 
 import { DateTime } from 'luxon'
 import { E_AUDIT_INVALID_CURSOR } from './errors.ts'
+import type { AuditListOrder } from './types.ts'
 
-/** Decoded keyset pagination boundary for `(recorded_at DESC, id DESC)`. */
+/** Decoded keyset pagination boundary for `(recorded_at, id)`. */
 export interface DecodedAuditCursor {
   /** Canonical UTC ISO-8601 timestamp of the last row on the previous page. */
   recordedAt: string
   /** Positive signed 64-bit numeric string ID of the last row on the previous page. */
   id: string
+  /** Sort direction encoded by the producing query (`'desc'` for legacy v0.1 cursors). */
+  order: AuditListOrder
+}
+
+/** Input accepted by `encodeAuditCursor`. */
+export interface EncodeAuditCursorInput {
+  /** Canonical UTC ISO-8601 timestamp of the boundary row. */
+  recordedAt: string
+  /** Positive signed 64-bit numeric string ID of the boundary row. */
+  id: string
+  /** Sort direction of the producing query; defaults to `'desc'`. */
+  order?: AuditListOrder
 }
 
 const UTC_ISO_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
@@ -31,18 +44,21 @@ function isCanonicalUtcTimestamp(value: string): boolean {
   )
 }
 
-/** Encode a deterministic `(recordedAt, id)` keyset cursor as base64url JSON. */
-export function encodeAuditCursor(cursor: DecodedAuditCursor): string {
-  return Buffer.from(JSON.stringify({ r: cursor.recordedAt, i: cursor.id }), 'utf8').toString(
-    'base64url'
-  )
+/** Encode a deterministic `(recordedAt, id, order)` keyset cursor as base64url JSON. */
+export function encodeAuditCursor(cursor: EncodeAuditCursorInput): string {
+  const order: AuditListOrder = cursor.order ?? 'desc'
+  return Buffer.from(
+    JSON.stringify({ r: cursor.recordedAt, i: cursor.id, o: order }),
+    'utf8'
+  ).toString('base64url')
 }
 
 /**
  * Decode and strictly validate an opaque keyset pagination cursor.
  *
- * Enforces canonical calendar UTC timestamps and signed 64-bit positive integer IDs so crafted
- * cursors never reach PostgreSQL `bigint` bounds or abort active transactions.
+ * Enforces canonical calendar UTC timestamps, signed 64-bit positive integer IDs, and sort order
+ * (`'asc'` or `'desc'`, defaulting legacy two-field cursors to `'desc'`) so crafted cursors never
+ * reach PostgreSQL `bigint` bounds or abort active transactions.
  *
  * @throws `E_AUDIT_INVALID_CURSOR` when the cursor is malformed or out of bounds.
  */
@@ -62,21 +78,26 @@ export function decodeAuditCursor(raw: string): DecodedAuditCursor {
       cause: error,
     })
   }
-  if (
-    typeof parsed !== 'object' ||
-    parsed === null ||
-    Array.isArray(parsed) ||
-    Object.keys(parsed).length !== 2
-  ) {
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new E_AUDIT_INVALID_CURSOR('Pagination cursor payload has an unexpected shape')
+  }
+  const keys = Object.keys(parsed)
+  const hasOrderField = Object.hasOwn(parsed, 'o')
+  const validKeyCount = hasOrderField ? keys.length === 3 : keys.length === 2
+  if (!validKeyCount || !Object.hasOwn(parsed, 'r') || !Object.hasOwn(parsed, 'i')) {
     throw new E_AUDIT_INVALID_CURSOR('Pagination cursor payload has an unexpected shape')
   }
   const recordedAt = Reflect.get(parsed, 'r')
   const id = Reflect.get(parsed, 'i')
+  const rawOrder = hasOrderField ? Reflect.get(parsed, 'o') : 'desc'
   if (typeof recordedAt !== 'string' || !isCanonicalUtcTimestamp(recordedAt)) {
     throw new E_AUDIT_INVALID_CURSOR('Pagination cursor timestamp is invalid')
   }
   if (typeof id !== 'string' || !POSITIVE_ID_PATTERN.test(id) || BigInt(id) > MAX_SIGNED_BIGINT) {
     throw new E_AUDIT_INVALID_CURSOR('Pagination cursor id is invalid')
   }
-  return { recordedAt, id }
+  if (rawOrder !== 'asc' && rawOrder !== 'desc') {
+    throw new E_AUDIT_INVALID_CURSOR('Pagination cursor order is invalid')
+  }
+  return { recordedAt, id, order: rawOrder }
 }

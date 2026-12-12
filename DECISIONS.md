@@ -20,10 +20,10 @@ The package is designed first for the `oss-adonisjs-*` suite (`account-kit`, `ac
 
 All event validation, redaction, depth checks, and UTF-8 byte checks run synchronously before any SQL executes, and duplicate `(source, operation_id, action)` writes use a partial unique index with `ON CONFLICT DO NOTHING`. This keeps `account-kit`'s retryable SQLite transactions idempotent and prevents PostgreSQL `25P02` aborted-transaction cascades.
 
-## 6. Deferred to future releases (`v0.2.0+`)
+## 6. Deferred to future releases (`v0.3.0+`)
 
 - Cryptographic hash chaining and `audit-log:verify` tamper-evidence checks.
-- MySQL test matrix (v0.1 targets SQLite and PostgreSQL 16 only).
+- MySQL test matrix (current releases target SQLite and PostgreSQL 16 only).
 - Multi-sink external shippers or built-in admin UI components.
 
 ## Departures

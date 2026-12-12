@@ -87,6 +87,11 @@ test.group('Package exports', () => {
       assert.ok(entries.includes('build/index.d.ts'))
       assert.ok(entries.includes('build/commands/main.js'))
       assert.ok(entries.includes('build/commands/commands.json'))
+      const commandsManifest = JSON.parse(
+        await readFile(join(root, 'build/commands/commands.json'), 'utf8')
+      ) as { commands: Array<{ commandName: string }> }
+      const commandNames = commandsManifest.commands.map((command) => command.commandName).sort()
+      assert.deepEqual(commandNames, ['audit-log:export', 'audit-log:prune'])
       assert.ok(entries.includes('build/stubs/main.js'))
       assert.ok(entries.includes('build/stubs/config/audit_log.stub'))
       assert.ok(entries.includes('build/stubs/make/migration/create_audit_events_table.stub'))

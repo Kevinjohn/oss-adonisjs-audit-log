@@ -3,7 +3,7 @@
 ## Installation
 
 ```sh
-pnpm add https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.1.0/kevinjohn-adonisjs-audit-log-0.1.0.tgz
+pnpm add https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.0/kevinjohn-adonisjs-audit-log-0.2.0.tgz
 node ace configure @kevinjohn/adonisjs-audit-log
 node ace migration:run
 ```
