@@ -309,6 +309,17 @@ test.group('suite adapters', () => {
     assert.deepEqual(admissionOperator.actor, { kind: 'operator', id: null })
     assert.equal(admissionOperator.metadata?.initiatedBy, 'operator')
 
+    const admissionInvitationGranted = fromAdmissionNotification({
+      type: 'admission.invitation_granted',
+      userId: 'u-12',
+      operationId: 'op-adm-5',
+      source: 'operator',
+    })
+    assert.equal(admissionInvitationGranted.action, 'admission.invitation_granted')
+    assert.equal(admissionInvitationGranted.outcome, 'succeeded')
+    assert.deepEqual(admissionInvitationGranted.actor, { kind: 'operator' })
+    assert.equal(admissionInvitationGranted.metadata?.initiatedBy, 'operator')
+
     const admissionSystem = fromAdmissionNotification({
       type: 'admission.revoked',
       userId: 'u-12',
@@ -341,10 +352,11 @@ test.group('suite adapters', () => {
       admissionRequested,
       admissionRejected,
       admissionOperator,
+      admissionInvitationGranted,
       admissionSystem,
       confirmDenied,
       confirmSpent,
     ])
-    assert.equal(recorded.filter((entry) => entry.kind === 'recorded').length, 8)
+    assert.equal(recorded.filter((entry) => entry.kind === 'recorded').length, 9)
   })
 })
