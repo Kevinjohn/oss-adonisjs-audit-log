@@ -522,6 +522,43 @@ export interface AuditLogFakeHandle {
   /** Captured audit records in insertion order. */
   readonly events: readonly RecordedFakeEvent[]
   /**
+   * Return captured events, optionally filtered by exact action name or dotted prefix
+   * (ending in `.`).
+   *
+   * @example
+   * ```ts
+   * const membershipEvents = fake.recorded('membership.')
+   * ```
+   */
+  recorded(action?: string): readonly RecordedFakeEvent[]
+  /**
+   * Assert that at least one captured event matches `action` (exact name or `.` prefix) and
+   * optional `predicate`, returning the first match.
+   *
+   * @throws `AssertionError` when no captured event matches.
+   *
+   * @example
+   * ```ts
+   * const match = fake.assertRecorded('account.password.changed', (entry) => entry.transactional)
+   * ```
+   */
+  assertRecorded(
+    action: string,
+    predicate?: (entry: RecordedFakeEvent) => boolean
+  ): RecordedFakeEvent
+  /**
+   * Assert that no captured event matches `action` (exact name or `.` prefix) and optional
+   * `predicate`.
+   *
+   * @throws `AssertionError` when a matching event was captured.
+   *
+   * @example
+   * ```ts
+   * fake.assertNotRecorded('membership.removed')
+   * ```
+   */
+  assertNotRecorded(action: string, predicate?: (entry: RecordedFakeEvent) => boolean): void
+  /**
    * Clear all captured events without restoring the real store.
    *
    * @example

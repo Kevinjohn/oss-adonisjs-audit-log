@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { AssertionError } from 'node:assert'
 import { InvalidArgumentsException, RuntimeException } from '@adonisjs/core/exceptions'
 import type { Database } from '@adonisjs/lucid/database'
 import { decodeAuditCursor, encodeAuditCursor } from './cursor.ts'
@@ -104,6 +105,10 @@ function mapPreparedRowToFakeRecord(row: PreparedAuditRow, id: string): AuditEve
   }
 }
 
+function matchesActionFilter(actual: string, filter: string): boolean {
+  return filter.endsWith('.') ? actual.startsWith(filter) : actual === filter
+}
+
 interface FakeState {
   events: RecordedFakeEvent[]
   seenOperations: Set<string>
@@ -169,9 +174,37 @@ export class AuditLog {
     const restore = () => {
       if (this.#fake === state) this.#fake = undefined
     }
+    const recorded = (action?: string): readonly RecordedFakeEvent[] => {
+      if (action === undefined) return [...state.events]
+      return state.events.filter((entry) => matchesActionFilter(entry.event.action, action))
+    }
     return {
       get events() {
         return state.events
+      },
+      recorded,
+      assertRecorded(action, predicate) {
+        const candidates = recorded(action)
+        const match = predicate ? candidates.find(predicate) : candidates[0]
+        if (!match) {
+          const observed =
+            state.events.length === 0
+              ? '(none)'
+              : state.events.map((entry) => entry.event.action).join(', ')
+          throw new AssertionError({
+            message: `Expected audit event "${action}" to be recorded; observed: ${observed}`,
+          })
+        }
+        return match
+      },
+      assertNotRecorded(action, predicate) {
+        const candidates = recorded(action)
+        const unexpected = predicate ? candidates.find(predicate) : candidates[0]
+        if (unexpected) {
+          throw new AssertionError({
+            message: `Expected audit event "${action}" not to be recorded, but found "${unexpected.event.action}"`,
+          })
+        }
       },
       clear() {
         state.events.length = 0

@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { AssertionError } from 'node:assert'
 import { test } from '@japa/runner'
 import { AuditLog, defineConfig, errors } from '../index.ts'
 import { AuditLogFakes } from '../src/testing/main.ts'
@@ -39,8 +40,35 @@ test.group('AuditLogFakes', () => {
       assert.deepEqual(dup, { kind: 'duplicate', id: null })
 
       assert.equal(fake.events.length, 1)
-      assert.equal(fake.events[0]?.event.metadata.password, '[REDACTED]')
-      assert.isFalse(fake.events[0]?.transactional)
+      assert.equal(fake.recorded().length, 1)
+      assert.equal(fake.recorded('account.').length, 1)
+      assert.equal(fake.recorded('membership.').length, 0)
+
+      const matched = fake.assertRecorded(
+        'account.password.changed',
+        (entry) => entry.event.actor.id === '42'
+      )
+      assert.equal(matched.event.metadata.password, '[REDACTED]')
+      assert.isFalse(matched.transactional)
+
+      fake.assertRecorded('account.')
+      fake.assertNotRecorded('membership.removed')
+      fake.assertNotRecorded('account.password.changed', (entry) => entry.transactional)
+
+      assert.throws(() => fake.assertRecorded('membership.added'), AssertionError)
+      assert.throws(
+        () => fake.assertRecorded('account.password.changed', (entry) => entry.transactional),
+        AssertionError
+      )
+      assert.throws(() => fake.assertNotRecorded('account.password.changed'), AssertionError)
+      assert.throws(
+        () =>
+          fake.assertNotRecorded(
+            'account.',
+            (entry) => entry.event.metadata.password === '[REDACTED]'
+          ),
+        AssertionError
+      )
 
       await assert.rejects(
         () =>
@@ -55,6 +83,7 @@ test.group('AuditLogFakes', () => {
 
       fake.clear()
       assert.equal(fake.events.length, 0)
+      assert.throws(() => fake.assertRecorded('account.password.changed'), AssertionError)
     } finally {
       fake[Symbol.dispose]()
     }

@@ -167,7 +167,8 @@ try {
     source: 'app',
     actor: { kind: 'system' },
   })
-  assert.equal(fake.events.length, 1)
+  fake.assertRecorded('app.fake_check')
+  fake.assertNotRecorded('app.other')
 
   console.log(`Packed consumer passed (${database})`)
 } finally {

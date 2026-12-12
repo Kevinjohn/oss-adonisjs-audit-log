@@ -34,6 +34,8 @@ export default defineConfig({
           { text: 'Getting Started', link: '/guide/getting-started' },
           { text: 'Suite Integration', link: '/guide/suite-integration' },
           { text: 'Querying & Pruning', link: '/guide/pruning-and-querying' },
+          { text: 'Security & Redaction', link: '/guide/security-and-redaction' },
+          { text: 'Schema & Operations', link: '/guide/schema-and-operations' },
         ],
       },
       {

@@ -1,14 +1,15 @@
 # `@kevinjohn/adonisjs-audit-log`
 
-Explicit, transactional security and domain audit logging for AdonisJS 7 and Lucid on SQLite and PostgreSQL 16.
+Explicit, transactional security and domain audit logging for AdonisJS 7 and Lucid on SQLite and PostgreSQL 16 — with zero runtime dependencies.
 
-Built first to unify the audit hooks emitted across the `oss-adonisjs-*` suite (`account-kit`, `access-control`, `masquerade`, `account-admission`, `confirm-action-with-password`, `lucid-soft-delete`, `origin-guard`, and `sqlite-backup`), while working cleanly in any standalone AdonisJS 7 application with zero runtime dependencies.
+Rolling your own `audit_events` table looks simple until a bad metadata payload aborts a PostgreSQL transaction (`25P02`), an HTTP header leaks an API key into JSON, deleting a user cascades away historical rows, a SQLite retry duplicates an event, or an unbounded `DELETE` locks WAL. `@kevinjohn/adonisjs-audit-log` solves those failure modes up front:
 
 - **Transactional atomicity:** pass `{ client: trx }` so domain mutations and audit rows commit or roll back together, or omit it for denied/failed attempts that must survive rollback.
-- **Dual-identity native:** first-class `actor` and `effectiveActor` fields with Masquerade mode, access level, and incarnation preservation.
-- **Fail-closed redaction & bounds:** recursive sensitive-key scrubbing, plain-JSON validation, depth caps, and UTF-8 byte caps run synchronously before any SQL executes (preventing PostgreSQL `25P02` transaction aborts).
-- **Idempotent retries:** optional `operationId` paired with a partial unique index makes SQLite transaction retries safe without duplicating rows.
-- **Deterministic keyset pagination & batched pruning:** `(recorded_at DESC, id DESC)` cursor reads and bounded-batch `audit-log:prune` maintenance.
+- **Fail-closed redaction & bounds:** separator-normalised sensitive-key scrubbing (`password`, `x-api-key`, `session-id`, `token`, `cookie`, etc.), plain-JSON validation, depth caps, and UTF-8 byte caps run synchronously before any SQL executes.
+- **Dual-identity native:** first-class `actor` and `effectiveActor` fields preserve both the operator and impersonated account when acting on someone's behalf.
+- **Idempotent retries:** optional `operationId` backed by a partial unique index makes transaction retries safe via `ON CONFLICT DO NOTHING` (`{ kind: 'duplicate', id: null }`).
+- **Deterministic keyset pagination & lock-safe pruning:** `(recorded_at DESC, id DESC)` cursors, `text collate "C"` indexed prefix search, and bounded `FOR UPDATE SKIP LOCKED` pruning via `audit-log:prune`.
+- **Zero-coupling suite adapters:** optional `@kevinjohn/adonisjs-audit-log/adapters` mappers wire directly into `account-kit`, `access-control`, `masquerade`, `account-admission`, and `confirm-action-with-password` with no runtime peer coupling.
 
 ## Install
 
@@ -30,6 +31,21 @@ Running `node ace configure @kevinjohn/adonisjs-audit-log` (safe to run twice):
 2. Creates a `database/migrations/*_create_audit_events_table.ts` migration if one is not already present.
 3. Registers `@kevinjohn/adonisjs-audit-log/audit_log_provider` and `@kevinjohn/adonisjs-audit-log/commands` in `adonisrc.ts`.
 
+### What is in `audit_events`?
+
+`createAuditEventsTableV1` creates a single append-only table with **no foreign keys** (so deleting users or teams never cascades away audit history):
+
+| Columns                                                                                        | Purpose                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `recorded_at`, `action`, `outcome`, `source`                                             | Ordered identity, UTC ISO-8601 timestamp (`collate "C"` on PG), dotted action (`collate "C"` on PG), outcome (`succeeded` \| `denied` \| `failed`) |
+| `operation_id`, `request_id`                                                                   | Idempotent retry key (partial unique index on `(source, operation_id, action) WHERE operation_id IS NOT NULL`) and request correlation             |
+| `actor_kind`, `actor_id`, `actor_incarnation`                                                  | Initiating actor (`user` \| `operator` \| `system` \| `anonymous`)                                                                                 |
+| `effective_actor_id`, `effective_actor_incarnation`, `masquerade_mode_id`, `masquerade_access` | Impersonated account and masquerade context (`view` \| `edit`)                                                                                     |
+| `scope_type`, `scope_id`, `subject_type`, `subject_id`                                         | Tenant/workspace scope and target resource (opaque text IDs — works with integers or UUIDs)                                                        |
+| `metadata`                                                                                     | Validated, redacted `jsonb` payload                                                                                                                |
+
+Composite indexes cover `(recorded_at, id)`, `scope`, `actor_id`, `effective_actor_id`, `subject`, `action` / `actionPrefix`, and `(source, operation_id, action)`.
+
 ## Configuration
 
 `config/audit_log.ts`:
@@ -42,9 +58,9 @@ export default defineConfig({
   connection: undefined,
   // Table name; must match the migration.
   tableName: 'audit_events',
-  // Extra case-insensitive key substrings scrubbed to '[REDACTED]'.
+  // Extra case-insensitive, separator-normalised key substrings scrubbed to '[REDACTED]'.
   redactKeys: ['nationalInsurance'],
-  // Optional post-scrub custom redaction callback.
+  // Optional post-scrub custom redaction callback (output is re-validated & re-scrubbed).
   redact: undefined,
   // Metadata limits enforced before any SQL executes.
   maxMetadataDepth: 5,
@@ -150,7 +166,8 @@ import { AuditLogFakes } from '@kevinjohn/adonisjs-audit-log/testing'
 
 using fake = AuditLogFakes.install(auditLog)
 // ...run code under test...
-assert.equal(fake.events.length, 1)
+const entry = fake.assertRecorded('team.settings.updated', (item) => item.transactional)
+fake.assertNotRecorded('membership.removed')
 ```
 
 ## Errors
@@ -161,7 +178,7 @@ Import the `errors` namespace from `@kevinjohn/adonisjs-audit-log` and branch on
 | ----------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------- |
 | `E_AUDIT_INVALID_EVENT`       | `AuditInvalidEventException`       | Invalid action, actor, source, timestamp, non-plain metadata, cycle, or depth exceeded |
 | `E_AUDIT_METADATA_TOO_LARGE`  | `AuditMetadataTooLargeException`   | Serialized metadata exceeds `maxMetadataBytes` (exposes `actualBytes` and `maxBytes`)  |
-| `E_AUDIT_INVALID_CURSOR`      | `AuditInvalidCursorException`      | Malformed or tampered cursor passed to `auditLog.list()`                               |
+| `E_AUDIT_INVALID_CURSOR`      | `AuditInvalidCursorException`      | Malformed, non-calendar, or out-of-range cursor passed to `auditLog.list()`            |
 | `E_AUDIT_UNSUPPORTED_DIALECT` | `AuditUnsupportedDialectException` | Invoked against a Lucid dialect other than SQLite or PostgreSQL                        |
 
 Configuration and programmer-contract errors throw `InvalidArgumentsException` or `RuntimeException` from `@adonisjs/core/exceptions`.
@@ -177,7 +194,9 @@ Configuration and programmer-contract errors throw `InvalidArgumentsException` o
 
 ## Documentation & Community
 
-- [Documentation site](docs/README.md)
+- [Documentation site](https://kevinjohn.github.io/oss-adonisjs-audit-log/) ([source](docs/README.md))
+- [Security & redaction guide](docs/guide/security-and-redaction.md)
+- [Schema & operations guide](docs/guide/schema-and-operations.md)
 - [Architecture decisions](DECISIONS.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
