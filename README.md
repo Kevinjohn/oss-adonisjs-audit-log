@@ -111,10 +111,9 @@ await auditLog.record({
 
 ### Wire `oss-adonisjs-*` suite hooks (`./adapters`)
 
-The `@kevinjohn/adonisjs-audit-log/adapters` subpath provides pure structural mappers with zero runtime dependency on sibling packages:
+The `@kevinjohn/adonisjs-audit-log/adapters` subpath provides pure structural mappers with zero runtime dependency on sibling packages. Because AdonisJS evaluates `config/*.ts` during `app.init()` before providers boot, import `services/main` dynamically inside async config callbacks (controllers and application services use a normal top-level `import auditLog from '@kevinjohn/adonisjs-audit-log/services/main'`):
 
 ```ts
-import auditLog from '@kevinjohn/adonisjs-audit-log/services/main'
 import {
   fromAccessControlChange,
   fromAccountKitCredentialChange,
@@ -124,21 +123,26 @@ import {
 
 // Inside config/account_kit.ts:
 onCredentialsChangedTransaction: async (user, context, trx) => {
+  const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
   await auditLog.record(fromAccountKitCredentialChange(user, context), { client: trx })
 }
 onLifecycleNotification: async (event) => {
+  const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
   await auditLog.record(fromAccountKitLifecycle(event))
 }
 
 // Inside config/access_control.ts:
 onMembershipChanged: async (change, trx) => {
+  const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
   await auditLog.record(fromAccessControlChange(change), { client: trx })
 }
 
-// Layer Masquerade fields onto any event:
+// Inside an HTTP controller (top-level import of auditLog works normally):
 const fields = await masqueradeAudit.fields(ctx)
 await auditLog.record(withMasqueradeContext(event, fields), { client: trx })
 ```
+
+See all four runnable example apps (API, Hypermedia, Inertia React, and Inertia Vue) wired end-to-end in the [Starter Examples Audit Log cookbook](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/blob/main/docs/cookbook/audit-log.md).
 
 ### Query & stream the timeline
 
@@ -210,6 +214,7 @@ Configuration and programmer-contract errors throw `InvalidArgumentsException` o
 ## Documentation & Community
 
 - [Documentation site](https://kevinjohn.github.io/oss-adonisjs-audit-log/) ([source](docs/README.md))
+- [Working examples & cookbook](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/blob/main/docs/cookbook/audit-log.md) (API, Hypermedia, Inertia React, and Inertia Vue)
 - [Security & redaction guide](docs/guide/security-and-redaction.md)
 - [Schema & operations guide](docs/guide/schema-and-operations.md)
 - [Architecture decisions](DECISIONS.md)
