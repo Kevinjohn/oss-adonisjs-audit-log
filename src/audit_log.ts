@@ -18,12 +18,15 @@ import {
   readInsertedId,
   requireSupportedDialect,
 } from './dialect.ts'
+import { E_AUDIT_INVALID_CURSOR } from './errors.ts'
 import { prepareAuditEvent, validateAuditActor, type PreparedAuditRow } from './event_validation.ts'
 import { normalizeQueryTimestamp } from './timestamps.ts'
 import type {
   AuditEventInput,
   AuditEventRecord,
+  AuditIterateOptions,
   AuditListOptions,
+  AuditListOrder,
   AuditListPage,
   AuditLogFakeHandle,
   AuditPruneOptions,
@@ -327,17 +330,20 @@ export class AuditLog {
   }
 
   /**
-   * Query audit events in deterministic `(recordedAt DESC, id DESC)` order using keyset cursor
-   * pagination.
+   * Query audit events in deterministic `(recordedAt, id)` order using keyset cursor pagination.
    *
-   * @throws `InvalidArgumentsException` when `limit`, `from`, or `to` is invalid.
-   * @throws `E_AUDIT_INVALID_CURSOR` when `cursor` is malformed or out of bounds.
+   * Defaults to `'desc'` (newest first) for activity feeds; pass `order: 'asc'` for chronological
+   * timelines and incident investigations.
+   *
+   * @throws `InvalidArgumentsException` when `limit`, `order`, `from`, or `to` is invalid.
+   * @throws `E_AUDIT_INVALID_CURSOR` when `cursor` is malformed, out of bounds, or mismatched with `order`.
    *
    * @example
    * ```ts
    * const page = await auditLog.list({
    *   scope: { type: 'team', id: '10' },
    *   actionPrefix: 'membership.',
+   *   order: 'asc',
    *   limit: 25,
    * })
    * ```
@@ -350,10 +356,18 @@ export class AuditLog {
       )
     }
 
+    const order: AuditListOrder = options.order ?? 'desc'
+    if (order !== 'asc' && order !== 'desc') {
+      throw new InvalidArgumentsException("audit-log: list order must be 'asc' or 'desc'")
+    }
+
     const decodedCursor =
       options.cursor !== undefined && options.cursor !== null
         ? decodeAuditCursor(options.cursor)
         : null
+    if (decodedCursor !== null && decodedCursor.order !== order) {
+      throw new E_AUDIT_INVALID_CURSOR('Pagination cursor order does not match query order')
+    }
 
     const from =
       options.from !== undefined ? normalizeQueryTimestamp(options.from, 'from') : undefined
@@ -407,21 +421,22 @@ export class AuditLog {
       query.where('recorded_at', '<=', to)
     }
     if (decodedCursor !== null) {
+      const comparator = order === 'asc' ? '>' : '<'
       query.where((builder) => {
-        builder.where('recorded_at', '<', decodedCursor.recordedAt).orWhere((tie) => {
+        builder.where('recorded_at', comparator, decodedCursor.recordedAt).orWhere((tie) => {
           tie.where('recorded_at', decodedCursor.recordedAt)
           if (dialect === 'postgres') {
-            tie.where('id', '<', decodedCursor.id)
+            tie.where('id', comparator, decodedCursor.id)
           } else {
-            tie.whereRaw('id < CAST(? AS INTEGER)', [decodedCursor.id])
+            tie.whereRaw(`id ${comparator} CAST(? AS INTEGER)`, [decodedCursor.id])
           }
         })
       })
     }
 
     const rows = await query
-      .orderBy('recorded_at', 'desc')
-      .orderBy('id', 'desc')
+      .orderBy('recorded_at', order)
+      .orderBy('id', order)
       .limit(limit + 1)
 
     const hasMore = rows.length > limit
@@ -430,10 +445,108 @@ export class AuditLog {
     const lastItem = items.at(-1)
     const nextCursor =
       hasMore && lastItem
-        ? encodeAuditCursor({ recordedAt: lastItem.recordedAt, id: lastItem.id })
+        ? encodeAuditCursor({ recordedAt: lastItem.recordedAt, id: lastItem.id, order })
         : null
 
     return { items, nextCursor, hasMore }
+  }
+
+  /**
+   * Stream matching audit events with bounded memory using keyset cursor pagination.
+   *
+   * Validates options eagerly before returning the async generator. Defaults to `'desc'` order
+   * (matching `list()`); pass `order: 'asc'` for chronological compliance exports or sync jobs.
+   *
+   * @throws `InvalidArgumentsException` when `batchSize`, `limit`, `order`, `from`, or `to` is invalid.
+   *
+   * @example
+   * ```ts
+   * for await (const event of auditLog.iterate({
+   *   scope: { type: 'team', id: '10' },
+   *   from: '2026-10-01T00:00:00.000Z',
+   *   order: 'asc',
+   * })) {
+   *   process.stdout.write(`${JSON.stringify(event)}\n`)
+   * }
+   * ```
+   */
+  iterate(options: AuditIterateOptions = {}): AsyncGenerator<AuditEventRecord> {
+    const batchSize = options.batchSize ?? MAX_LIST_LIMIT
+    if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > MAX_LIST_LIMIT) {
+      throw new InvalidArgumentsException(
+        `audit-log: iterate batchSize must be an integer between 1 and ${MAX_LIST_LIMIT}`
+      )
+    }
+
+    const totalLimit = options.limit
+    if (totalLimit !== undefined && (!Number.isInteger(totalLimit) || totalLimit < 1)) {
+      throw new InvalidArgumentsException('audit-log: iterate limit must be a positive integer')
+    }
+
+    const order: AuditListOrder = options.order ?? 'desc'
+    if (order !== 'asc' && order !== 'desc') {
+      throw new InvalidArgumentsException("audit-log: iterate order must be 'asc' or 'desc'")
+    }
+
+    const from =
+      options.from !== undefined ? normalizeQueryTimestamp(options.from, 'from') : undefined
+    const to = options.to !== undefined ? normalizeQueryTimestamp(options.to, 'to') : undefined
+
+    const filters: Omit<AuditListOptions, 'limit' | 'cursor'> = {
+      client: options.client,
+      scope: options.scope,
+      actorKind: options.actorKind,
+      actorId: options.actorId,
+      effectiveActorId: options.effectiveActorId,
+      subject: options.subject,
+      action: options.action,
+      actionPrefix: options.actionPrefix,
+      source: options.source,
+      outcome: options.outcome,
+      requestId: options.requestId,
+      operationId: options.operationId,
+      order,
+      from,
+      to,
+    }
+    return this.#iteratePages({
+      filters,
+      batchSize,
+      totalLimit,
+    })
+  }
+
+  async *#iteratePages(params: {
+    filters: Omit<AuditListOptions, 'limit' | 'cursor'>
+    batchSize: number
+    totalLimit: number | undefined
+  }): AsyncGenerator<AuditEventRecord> {
+    let cursor: string | null = null
+    let yielded = 0
+
+    while (params.totalLimit === undefined || yielded < params.totalLimit) {
+      const remaining =
+        params.totalLimit === undefined ? params.batchSize : params.totalLimit - yielded
+      const pageLimit = Math.min(params.batchSize, remaining)
+      const page = await this.list({
+        ...params.filters,
+        limit: pageLimit,
+        cursor,
+      })
+
+      for (const item of page.items) {
+        yield item
+        yielded += 1
+        if (params.totalLimit !== undefined && yielded >= params.totalLimit) {
+          return
+        }
+      }
+
+      if (!page.hasMore || page.nextCursor === null) {
+        return
+      }
+      cursor = page.nextCursor
+    }
   }
 
   /**

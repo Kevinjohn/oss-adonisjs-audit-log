@@ -1,6 +1,6 @@
 # API Reference
 
-This section documents the public API of `0.1.0`.
+This section documents the public API of `0.2.0`.
 
 Public package subpaths:
 
@@ -8,7 +8,7 @@ Public package subpaths:
 - `@kevinjohn/adonisjs-audit-log/types` — pure TypeScript types
 - `@kevinjohn/adonisjs-audit-log/audit_log_provider` — `AuditLogProvider`
 - `@kevinjohn/adonisjs-audit-log/services/main` — container-resolved `auditLog` singleton
-- `@kevinjohn/adonisjs-audit-log/commands` — `audit-log:prune` Ace command
+- `@kevinjohn/adonisjs-audit-log/commands` — `audit-log:export` and `audit-log:prune` Ace commands
 - `@kevinjohn/adonisjs-audit-log/adapters` — pure structural mappers for the `oss-adonisjs-*` suite
 - `@kevinjohn/adonisjs-audit-log/testing` — `AuditLogFakes`
 

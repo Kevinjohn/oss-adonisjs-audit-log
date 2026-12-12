@@ -149,6 +149,19 @@ try {
   assert.equal(items.length, 2)
   assert.equal(items[1]?.effectiveActor?.id, '10')
 
+  const ascPage = await auditLog.list({ order: 'asc', limit: 10 })
+  assert.equal(ascPage.items.length, 2)
+  assert.equal(ascPage.items[0]?.effectiveActor?.id, '10')
+
+  const streamed: AuditEventRecord[] = []
+  for await (const event of auditLog.iterate({ order: 'asc', batchSize: 1 })) {
+    streamed.push(event)
+  }
+  assert.deepEqual(
+    streamed.map((entry) => entry.id),
+    ascPage.items.map((entry) => entry.id)
+  )
+
   await assert.rejects(
     () =>
       auditLog.record({

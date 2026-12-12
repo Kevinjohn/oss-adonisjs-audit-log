@@ -183,6 +183,9 @@ export type AuditRecordResult =
       id: null
     }
 
+/** Chronological sort order for `AuditLog.list` and `AuditLog.iterate`. */
+export type AuditListOrder = 'asc' | 'desc'
+
 /** Filter and pagination options for `AuditLog.list`. */
 export interface AuditListOptions {
   /** Optional Lucid query client or transaction to read from. */
@@ -213,20 +216,30 @@ export interface AuditListOptions {
   from?: DateTime | Date | string
   /** Inclusive upper bound on `recordedAt`. */
   to?: DateTime | Date | string
+  /** Sort direction on `(recordedAt, id)` (`'desc'` newest-first default, or `'asc'` oldest-first). */
+  order?: AuditListOrder
   /** Number of rows to return (1 to 100, default 25). */
   limit?: number
-  /** Opaque cursor returned by a previous `list()` call. */
+  /** Opaque cursor returned by a previous `list()` call with the same `order`. */
   cursor?: string | null
 }
 
 /** A cursor-paginated slice of audit events. */
 export interface AuditListPage {
-  /** Audit events ordered deterministically by `(recordedAt DESC, id DESC)`. */
+  /** Audit events ordered deterministically by `(recordedAt, id)` according to `order`. */
   items: AuditEventRecord[]
   /** Cursor for the next page, or `null` when no more rows exist. */
   nextCursor: string | null
   /** Whether additional rows exist after this page. */
   hasMore: boolean
+}
+
+/** Filter and batching options for streaming audit events via `AuditLog.iterate`. */
+export interface AuditIterateOptions extends Omit<AuditListOptions, 'limit' | 'cursor'> {
+  /** Number of rows fetched per keyset page (1 to 100, default 100). */
+  batchSize?: number
+  /** Optional maximum total number of events to yield across all pages. */
+  limit?: number
 }
 
 /** Options for batched retention pruning via `AuditLog.prune`. */

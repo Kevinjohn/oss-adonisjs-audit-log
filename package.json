@@ -1,7 +1,7 @@
 {
   "name": "@kevinjohn/adonisjs-audit-log",
   "description": "Explicit transactional security and domain audit logging for AdonisJS 7 and Lucid on SQLite and PostgreSQL 16",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "engines": {
     "node": ">=24.0.0"
   },
@@ -121,6 +121,7 @@
       "./src/types.ts",
       "./providers/audit_log_provider.ts",
       "./services/main.ts",
+      "./commands/audit_log_export.ts",
       "./commands/audit_log_prune.ts",
       "./src/adapters/main.ts",
       "./src/testing/main.ts"

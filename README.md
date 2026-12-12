@@ -8,7 +8,7 @@ Rolling your own `audit_events` table looks simple until a bad metadata payload 
 - **Fail-closed redaction & bounds:** separator-normalised sensitive-key scrubbing (`password`, `x-api-key`, `session-id`, `token`, `cookie`, etc.), plain-JSON validation, depth caps, and UTF-8 byte caps run synchronously before any SQL executes.
 - **Dual-identity native:** first-class `actor` and `effectiveActor` fields preserve both the operator and impersonated account when acting on someone's behalf.
 - **Idempotent retries:** optional `operationId` backed by a partial unique index makes transaction retries safe via `ON CONFLICT DO NOTHING` (`{ kind: 'duplicate', id: null }`).
-- **Deterministic keyset pagination & lock-safe pruning:** `(recorded_at DESC, id DESC)` cursors, `text collate "C"` indexed prefix search, and bounded `FOR UPDATE SKIP LOCKED` pruning via `audit-log:prune`.
+- **Deterministic keyset pagination, streaming export & lock-safe pruning:** `(recorded_at, id)` cursors in `'desc'` or `'asc'` order, bounded-memory `auditLog.iterate()` + `audit-log:export` NDJSON CLI, `text collate "C"` indexed prefix search, and bounded `FOR UPDATE SKIP LOCKED` pruning via `audit-log:prune`.
 - **Zero-coupling suite adapters:** optional `@kevinjohn/adonisjs-audit-log/adapters` mappers wire directly into `account-kit`, `access-control`, `masquerade`, `account-admission`, and `confirm-action-with-password` with no runtime peer coupling.
 
 ## Install
@@ -16,7 +16,7 @@ Rolling your own `audit_events` table looks simple until a bad metadata payload 
 Install the package from GitHub Releases and run AdonisJS configure:
 
 ```sh
-pnpm add https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.1.0/kevinjohn-adonisjs-audit-log-0.1.0.tgz
+pnpm add https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.0/kevinjohn-adonisjs-audit-log-0.2.0.tgz
 node ace configure @kevinjohn/adonisjs-audit-log
 node ace migration:run
 ```
@@ -140,20 +140,35 @@ const fields = await masqueradeAudit.fields(ctx)
 await auditLog.record(withMasqueradeContext(event, fields), { client: trx })
 ```
 
-### Query the timeline
+### Query & stream the timeline
 
 ```ts
 const page = await auditLog.list({
   scope: { type: 'team', id: team.id },
   actionPrefix: 'membership.',
+  order: 'desc', // or 'asc' for chronological timelines
   limit: 25,
   cursor: request.input('cursor'),
 })
+
+// Stream bounded keyset pages without loading every event into memory:
+for await (const event of auditLog.iterate({
+  scope: { type: 'team', id: team.id },
+  from: '2026-10-01T00:00:00.000Z',
+  order: 'asc',
+})) {
+  // process or ship `event`
+}
 ```
 
-### Prune old events
+### Export & prune events
 
 ```sh
+# Stream chronological NDJSON to stdout or a file:
+node ace audit-log:export --scope-type=team --scope-id=10 --from=2026-10-01T00:00:00.000Z
+node ace audit-log:export --action-prefix=membership. --output=team-10-audit.ndjson
+
+# Prune old events in bounded batches:
 node ace audit-log:prune --older-than-days=90 --batch-size=1000
 node ace audit-log:prune --older-than-days=90 --json
 ```
