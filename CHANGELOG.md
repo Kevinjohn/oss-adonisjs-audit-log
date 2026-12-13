@@ -2,6 +2,13 @@
 
 All notable changes to `@kevinjohn/adonisjs-audit-log` are documented in this file.
 
+## 0.2.2 - 2026-12-13
+
+### Documentation
+
+- Updated `README.md` and `docs/guide/suite-integration.md` so `config/*.ts` hook examples use dynamic `await import('@kevinjohn/adonisjs-audit-log/services/main')` to avoid an AdonisJS 7 `app.init()` / `app.booted()` boot deadlock.
+- Linked the runnable [Starter Examples Audit Log cookbook](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/blob/main/docs/cookbook/audit-log.md) covering API, Hypermedia, Inertia React, and Inertia Vue.
+
 ## 0.2.1 - 2026-12-12
 
 ### Fixed
