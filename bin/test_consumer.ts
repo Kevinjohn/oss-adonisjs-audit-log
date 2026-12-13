@@ -8,11 +8,16 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { createHash, randomUUID } from 'node:crypto'
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  suppliedCandidateArchive,
+  verifyInstalledCandidate,
+  writeConsumerEvidence,
+} from './helpers/consumer_archive.ts'
 import pg from 'pg'
 
 type Profile = 'floor' | 'latest'
@@ -25,6 +30,7 @@ interface RunCommandOptions {
 
 interface RunProfileOptions {
   archive: string
+  archiveSha256: string
   tempRoot: string
   profile: Profile
   databases: DatabaseKind[]
@@ -45,6 +51,7 @@ function isDatabaseKind(value: string): value is DatabaseKind {
 
 // Safe: repository root package.json always defines version, packageManager, and peerDependencies.
 const sourceManifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')) as {
+  name: string
   version: string
   packageManager: string
   peerDependencies: Record<string, string>
@@ -141,7 +148,7 @@ async function withIsolatedPgSchema<T>(
 }
 
 async function runProfile(options: RunProfileOptions) {
-  const { archive, tempRoot, profile, databases, pgEnv } = options
+  const { archive, archiveSha256, tempRoot, profile, databases, pgEnv } = options
   const appRoot = join(tempRoot, profile)
   await mkdir(appRoot, { recursive: true })
   for (const file of ['package.json', 'tsconfig.json', 'pnpm-workspace.yaml', 'consumer.ts']) {
@@ -172,6 +179,11 @@ async function runProfile(options: RunProfileOptions) {
 
   const installEnv = cleanEnv('sqlite')
   runChecked('pnpm', ['install', '--no-frozen-lockfile'], { cwd: appRoot, env: installEnv })
+  const installedPath = await realpath(join(appRoot, 'node_modules', packageName))
+  await verifyInstalledCandidate(
+    { path: archive, sha256: archiveSha256, name: packageName, version: sourceManifest.version },
+    installedPath
+  )
   runChecked('pnpm', ['exec', 'tsc', '--noEmit'], { cwd: appRoot, env: installEnv })
 
   for (const dbKind of databases) {
@@ -184,6 +196,16 @@ async function runProfile(options: RunProfileOptions) {
         throw new Error(`Unexpected SQLite consumer output: ${output}`)
       }
       console.log(`Installed consumer passed (${profile}, sqlite)`)
+      await writeConsumerEvidence(
+        {
+          path: archive,
+          sha256: archiveSha256,
+          name: packageName,
+          version: sourceManifest.version,
+        },
+        profile,
+        'sqlite'
+      )
     } else {
       await withIsolatedPgSchema(pgEnv, async (scopedEnv) => {
         const output = runChecked(process.execPath, ['--import=@poppinss/ts-exec', 'consumer.ts'], {
@@ -195,6 +217,16 @@ async function runProfile(options: RunProfileOptions) {
         }
       })
       console.log(`Installed consumer passed (${profile}, pg)`)
+      await writeConsumerEvidence(
+        {
+          path: archive,
+          sha256: archiveSha256,
+          name: packageName,
+          version: sourceManifest.version,
+        },
+        profile,
+        'pg'
+      )
     }
   }
 }
@@ -206,14 +238,26 @@ const tempRoot = await mkdtemp(join(tmpdir(), 'audit-log-consumer-'))
 let startedLocalPg = false
 
 try {
-  runChecked('pnpm', ['build'], { cwd: root })
-  const packDir = join(tempRoot, 'pack')
-  await mkdir(packDir)
-  runChecked('pnpm', ['pack', '--pack-destination', packDir], { cwd: root })
-  const packEntries = await readdir(packDir)
-  const archives = packEntries.filter((entry) => entry.endsWith('.tgz'))
-  if (archives.length !== 1) throw new Error(`Expected one .tgz archive, found ${archives.length}`)
-  const archive = join(packDir, archives[0])
+  const supplied = await suppliedCandidateArchive(sourceManifest.name, sourceManifest.version)
+  let archive: string
+  let archiveSha256: string
+  if (supplied) {
+    archive = supplied.path
+    archiveSha256 = supplied.sha256
+  } else {
+    runChecked('pnpm', ['build'], { cwd: root })
+    const packDir = join(tempRoot, 'pack')
+    await mkdir(packDir)
+    runChecked('pnpm', ['pack', '--pack-destination', packDir], { cwd: root })
+    const packEntries = await readdir(packDir)
+    const archives = packEntries.filter((entry) => entry.endsWith('.tgz'))
+    if (archives.length !== 1)
+      throw new Error(`Expected one .tgz archive, found ${archives.length}`)
+    archive = join(packDir, archives[0])
+    archiveSha256 = createHash('sha256')
+      .update(await readFile(archive))
+      .digest('hex')
+  }
 
   let pgEnv: NodeJS.ProcessEnv = process.env
   if (needsPg && !externalPg) {
@@ -234,7 +278,7 @@ try {
   }
 
   for (const profile of profiles) {
-    await runProfile({ archive, tempRoot, profile, databases, pgEnv })
+    await runProfile({ archive, archiveSha256, tempRoot, profile, databases, pgEnv })
   }
 } finally {
   if (startedLocalPg) {
