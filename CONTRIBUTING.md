@@ -17,6 +17,7 @@ Use Node 24 and pnpm 11.23.0. Install dependencies with `pnpm install --frozen-l
 | `pnpm test:consumer`      | Packs `.tgz` and runs isolated consumer tests across `floor \| latest` × `sqlite \| pg` |
 | `pnpm docs:build`         | Generates TypeDoc API reference and builds VitePress docs                               |
 | `pnpm docs:check`         | Verifies generated docs and checks for broken relative links                            |
+| `pnpm check`              | Runs formatting, lint, typecheck and the covered SQLite suite                           |
 | `pnpm check:changed`      | Runs repository quality checks (`--static` for format, lint, typecheck only)            |
 
 ## PostgreSQL 16 tests
