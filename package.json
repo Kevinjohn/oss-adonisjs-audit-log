@@ -46,7 +46,7 @@
     "check": "pnpm format:check && pnpm typecheck && pnpm test",
     "check:changed": "node --import=@poppinss/ts-exec --enable-source-maps bin/check_changed.ts",
     "precompile": "pnpm lint",
-    "compile": "tsdown && tsc --emitDeclarationOnly --declaration && adonis-kit index build/commands",
+    "compile": "tsdown && tsc -p tsconfig.build.json --emitDeclarationOnly --declaration && adonis-kit index build/commands",
     "build": "pnpm compile",
     "docs:api": "typedoc",
     "docs:dev": "pnpm docs:api && vitepress dev",
@@ -134,7 +134,6 @@
     "fixedExtension": false,
     "dts": false,
     "treeshake": false,
-    "sourcemaps": false,
     "target": "esnext",
     "unbundle": true,
     "copy": [

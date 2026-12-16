@@ -9,6 +9,7 @@
 
 import { DateTime } from 'luxon'
 import { E_AUDIT_INVALID_CURSOR } from './errors.ts'
+import { STRICT_UTC_ISO } from './timestamps.ts'
 import type { AuditListOrder } from './types.ts'
 
 /** Decoded keyset pagination boundary for `(recorded_at, id)`. */
@@ -31,13 +32,12 @@ export interface EncodeAuditCursorInput {
   order?: AuditListOrder
 }
 
-const UTC_ISO_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
 const POSITIVE_ID_PATTERN = /^[1-9]\d{0,18}$/
 const MAX_SIGNED_BIGINT = 9_223_372_036_854_775_807n
 const MAX_CURSOR_LENGTH = 256
 
 function isCanonicalUtcTimestamp(value: string): boolean {
-  if (!UTC_ISO_PATTERN.test(value)) return false
+  if (!STRICT_UTC_ISO.test(value)) return false
   const parsed = DateTime.fromISO(value, { zone: 'utc' })
   return (
     parsed.isValid && parsed.toISO({ includeOffset: true, suppressMilliseconds: false }) === value
