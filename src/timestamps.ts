@@ -11,6 +11,7 @@ import { InvalidArgumentsException, RuntimeException } from '@adonisjs/core/exce
 import { DateTime } from 'luxon'
 import { E_AUDIT_INVALID_EVENT } from './errors.ts'
 
+/** Strict UTC ISO-8601 form used for persisted audit timestamps. */
 export const STRICT_UTC_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
 
 function parseUtcIso(
