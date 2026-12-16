@@ -1,6 +1,6 @@
 # Contributing
 
-Use Node 24 and pnpm 11.23.0. Install dependencies with `pnpm install --frozen-lockfile`.
+Use Node 24 and pnpm 11.29.1. Install dependencies with `pnpm install --frozen-lockfile`.
 
 ## Repository scripts
 
