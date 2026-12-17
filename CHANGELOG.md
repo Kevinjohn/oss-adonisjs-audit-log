@@ -11,7 +11,7 @@ All notable changes to `@kevinjohn/adonisjs-audit-log` are documented in this fi
 
 ### Documentation
 
-- Update the user-story catalogue to reflect the current package behavior.
+- Refresh the user-story catalogue with the package behavior available in this release.
 
 ## 0.2.2 - 2026-12-13
 
