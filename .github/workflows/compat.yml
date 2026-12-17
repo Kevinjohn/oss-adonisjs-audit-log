@@ -9,6 +9,7 @@ on:
     paths:
       - package.json
       - pnpm-lock.yaml
+      - tsconfig.build.json
       - pnpm-workspace.yaml
       - index.ts
       - configure.ts

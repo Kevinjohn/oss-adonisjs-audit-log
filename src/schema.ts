@@ -9,10 +9,8 @@
 
 import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import type { BaseSchema } from '@adonisjs/lucid/schema'
-import { AUDIT_EVENTS_TABLE } from './define_config.ts'
+import { AUDIT_EVENTS_TABLE, SQL_IDENTIFIER } from './define_config.ts'
 import type { CreateAuditEventsTableOptions } from './types.ts'
-
-const SQL_IDENTIFIER = /^[a-z_][a-z0-9_]{0,62}$/
 
 /**
  * Create the v1 `audit_events` table and all indexes required for timeline reads, tenant/actor/subject

@@ -789,24 +789,16 @@ export class AuditLog {
 
     if (row.operation_id !== null) {
       const dialect = requireSupportedDialect(client)
+      const metadataBinding = dialect === 'postgres' ? '?::jsonb' : '?'
       const insertSql =
-        dialect === 'postgres'
-          ? `INSERT INTO "${table}" (` +
-            `"recorded_at","action","outcome","source","operation_id","request_id",` +
-            `"actor_kind","actor_id","actor_incarnation","effective_actor_id",` +
-            `"effective_actor_incarnation","masquerade_mode_id","masquerade_access",` +
-            `"scope_type","scope_id","subject_type","subject_id","metadata"` +
-            `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb) ` +
-            `ON CONFLICT ("source","operation_id","action") WHERE "operation_id" IS NOT NULL ` +
-            `DO NOTHING RETURNING "id"`
-          : `INSERT INTO "${table}" (` +
-            `"recorded_at","action","outcome","source","operation_id","request_id",` +
-            `"actor_kind","actor_id","actor_incarnation","effective_actor_id",` +
-            `"effective_actor_incarnation","masquerade_mode_id","masquerade_access",` +
-            `"scope_type","scope_id","subject_type","subject_id","metadata"` +
-            `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ` +
-            `ON CONFLICT ("source","operation_id","action") WHERE "operation_id" IS NOT NULL ` +
-            `DO NOTHING RETURNING "id"`
+        `INSERT INTO "${table}" (` +
+        `"recorded_at","action","outcome","source","operation_id","request_id",` +
+        `"actor_kind","actor_id","actor_incarnation","effective_actor_id",` +
+        `"effective_actor_incarnation","masquerade_mode_id","masquerade_access",` +
+        `"scope_type","scope_id","subject_type","subject_id","metadata"` +
+        `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,${metadataBinding}) ` +
+        `ON CONFLICT ("source","operation_id","action") WHERE "operation_id" IS NOT NULL ` +
+        `DO NOTHING RETURNING "id"`
 
       const bindings = [
         payload.recorded_at,
