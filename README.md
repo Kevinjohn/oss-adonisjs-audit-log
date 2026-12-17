@@ -33,7 +33,7 @@ Running `node ace configure @kevinjohn/adonisjs-audit-log` (safe to run twice):
 
 ### What is in `audit_events`?
 
-`createAuditEventsTableV1` creates a single append-only table with **no foreign keys** (so deleting users or teams never cascades away audit history):
+`createAuditEventsTableV1` creates a single table with **no foreign keys** (so deleting users or teams never cascades away audit history):
 
 | Columns                                                                                        | Purpose                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +42,7 @@ Running `node ace configure @kevinjohn/adonisjs-audit-log` (safe to run twice):
 | `actor_kind`, `actor_id`, `actor_incarnation`                                                  | Initiating actor (`user` \| `operator` \| `system` \| `anonymous`)                                                                                 |
 | `effective_actor_id`, `effective_actor_incarnation`, `masquerade_mode_id`, `masquerade_access` | Impersonated account and masquerade context (`view` \| `edit`)                                                                                     |
 | `scope_type`, `scope_id`, `subject_type`, `subject_id`                                         | Tenant/workspace scope and target resource (opaque text IDs — works with integers or UUIDs)                                                        |
-| `metadata`                                                                                     | Validated, redacted `jsonb` payload                                                                                                                |
+| `metadata`                                                                                     | Validated, redacted JSON (SQLite) or JSONB (PostgreSQL)                                                                                            |
 
 Composite indexes cover `(recorded_at, id)`, `scope`, `actor_id`, `effective_actor_id`, `subject`, `action` / `actionPrefix`, and `(source, operation_id, action)`.
 
@@ -217,6 +217,7 @@ Configuration and programmer-contract errors throw `InvalidArgumentsException` o
 - [Working examples & cookbook](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/blob/main/docs/cookbook/audit-log.md) (API, Hypermedia, Inertia React, and Inertia Vue)
 - [Security & redaction guide](docs/guide/security-and-redaction.md)
 - [Schema & operations guide](docs/guide/schema-and-operations.md)
+- [User-story catalogue](user-stories/README.md)
 - [Architecture decisions](DECISIONS.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
