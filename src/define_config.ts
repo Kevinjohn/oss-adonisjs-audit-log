@@ -11,7 +11,8 @@ import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
 import type { AuditLogConfigInput, ResolvedAuditLogConfig } from './types.ts'
 
-const SQL_IDENTIFIER = /^[a-z_][a-z0-9_]{0,62}$/
+/** SQL identifier format accepted for configured table names. */
+export const SQL_IDENTIFIER = /^[a-z_][a-z0-9_]{0,62}$/
 
 /** Default database table name for audit events. */
 export const AUDIT_EVENTS_TABLE = 'audit_events'

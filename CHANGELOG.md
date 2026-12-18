@@ -2,6 +2,17 @@
 
 All notable changes to `@kevinjohn/adonisjs-audit-log` are documented in this file.
 
+## 0.2.3 - 2026-12-17
+
+### Tooling
+
+- Align local checks and development dependencies, pin the suite verifier, and verify packed build outputs and consumer compatibility when build configuration changes.
+- Limit declaration output to package sources.
+
+### Documentation
+
+- Refresh the user-story catalogue with the package behavior available in this release.
+
 ## 0.2.2 - 2026-12-13
 
 ### Documentation

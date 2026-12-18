@@ -38,6 +38,12 @@ test.group('Package exports', () => {
 
   if (!process.env.TEST_BUILT_EXPORTS) return
 
+  test('build excludes tests and tooling directories', async () => {
+    const entries = await readdir(new URL('../build/', import.meta.url))
+    for (const directory of ['tests', 'bin'])
+      assert.ok(!entries.includes(directory), `Unexpected build/${directory}`)
+  })
+
   test('loads built entries, declarations, stubs, commands, and packed archive', async () => {
     const archiveRoot = await mkdtemp(join(tmpdir(), 'audit-log-built-exports-'))
     try {

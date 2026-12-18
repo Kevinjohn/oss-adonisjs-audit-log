@@ -40,9 +40,9 @@ On PostgreSQL 16, declaring `recorded_at` and `action` with `COLLATE "C"` guaran
 
 ## Scheduling Retention Pruning
 
-`auditLog.prune()` is safe to run from cron, Kubernetes `CronJob`, or multiple concurrent app pods:
+`auditLog.prune()` can run from cron, Kubernetes `CronJob`, or multiple concurrent app pods:
 
-- On PostgreSQL 16, each batch runs an atomic `WITH doomed AS (SELECT id ... LIMIT ? FOR UPDATE SKIP LOCKED) DELETE ... RETURNING id` CTE so overlapping pruners never block or double-count each other.
+- On PostgreSQL 16, each batch runs an atomic `WITH doomed AS (SELECT id ... LIMIT ? FOR UPDATE SKIP LOCKED) DELETE ... RETURNING id` CTE so overlapping pruners skip locked candidates and avoid counting the same deletion twice. A short batch can stop while other pruners still hold locks.
 - On SQLite, each batch deletes bounded ID slices and counts actual deleted rows so the single writer is never held by an unbounded `DELETE`.
 
 Example nightly cron job:

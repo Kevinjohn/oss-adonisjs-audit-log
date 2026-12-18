@@ -52,3 +52,46 @@ node ace audit-log:prune --older-than-days=90 --no-receipt --json
 ```
 
 When one or more rows are deleted and `--no-receipt` is not passed, `prune()` records a single `audit_log.pruned` summary event with `{ cutoff, deletedCount, batches, reachedBatchLimit }`.
+
+## Query Filters
+
+All filters are optional and combine with AND. They narrow stored rows and are available to both `list` and `iterate`.
+
+| Option                        | Condition                                                                                            |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `scope`, `subject`            | Match both `type` and `id` of the supplied pair. IDs are converted to strings.                       |
+| `actorKind`                   | `user`, `operator`, `system` or `anonymous`.                                                         |
+| `actorId`, `effectiveActorId` | Exact initiating or effective actor ID, converted to a string.                                       |
+| `action`, `actionPrefix`      | Exact action and literal prefix respectively. Prefix escapes SQL wildcard characters.                |
+| `source`, `outcome`           | Exact producer and outcome. Outcome is `succeeded`, `denied` or `failed`.                            |
+| `requestId`, `operationId`    | Exact correlation identifiers.                                                                       |
+| `from`, `to`                  | Inclusive time bounds using Date, Luxon DateTime or ISO-8601 strings with `Z` or an explicit offset. |
+| `client`                      | Optional explicit Lucid client. Omission uses the configured or default connection.                  |
+
+## Ace Export Flags
+
+Flags are optional. Omitted filters match all values within the other supplied filters.
+
+| Flag                                                                                     | Default and contract                                                                                                                           |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--scope-type`, `--scope-id`, `--subject-type`, `--subject-id`                           | Provide both non-empty values for each pair used.                                                                                              |
+| `--actor-kind`, `--actor-id`, `--effective-actor-id`                                     | Same filters as the library, with string IDs.                                                                                                  |
+| `--action`, `--action-prefix`, `--source`, `--outcome`, `--request-id`, `--operation-id` | Same filters as the library.                                                                                                                   |
+| `--from`, `--to`                                                                         | Inclusive ISO-8601 strings with time zone.                                                                                                     |
+| `--order`                                                                                | `asc` by default, or `desc`.                                                                                                                   |
+| `--batch-size`                                                                           | `100` by default, integer 1–100.                                                                                                               |
+| `--limit`                                                                                | Unbounded total by default; supply a positive integer to cap the total output.                                                                 |
+| `--output`                                                                               | Stdout by default. A non-blank file path is opened for UTF-8 output and replaces existing contents. A later error can leave incomplete output. |
+
+## Prune Options
+
+| Option                      | Default and contract                                                                                                                                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `before` or `olderThanDays` | Supply at most one. `before` accepts a Date, Luxon DateTime or ISO-8601 string with time zone. `olderThanDays` is an integer 1–3650, defaulting to `defaultRetentionDays` relative to the configured clock. |
+| `batchSize`                 | `1000`, integer 1–10000.                                                                                                                                                                                    |
+| `maxBatches`                | `100`, integer 1–1000.                                                                                                                                                                                      |
+| `recordReceipt`             | `true`. Writes one receipt if a run deleted rows.                                                                                                                                                           |
+| `actor`                     | `{ kind: 'system' }` in library calls or `{ kind: 'operator' }` from Ace. Validated when receipts are enabled.                                                                                              |
+| `client`                    | Omit for the configured/default Lucid connection or supply an explicit query client or transaction.                                                                                                         |
+
+The result includes `cutoff`, `deletedCount`, `batches`, `reachedBatchLimit`, and `receiptId`. `receiptId` is null when no receipt was written. Without a caller transaction, deletions can persist if a later batch or receipt fails. PostgreSQL skips rows locked by competing operations, so a short batch can stop while qualifying rows are still locked.

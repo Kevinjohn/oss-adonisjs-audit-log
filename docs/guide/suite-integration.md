@@ -81,10 +81,16 @@ await auditLog.record(
     step: 'spent',
     userId: user.id,
     operation: 'transfer-ownership',
-    scope: team.id,
+    scope: String(team.id),
   }),
   { client: trx }
 )
 ```
 
 `fromAccountKitSessionsRevoked` and `fromAccountKitLifecycle` emit the same `(source: 'account-kit', operationId, action: 'account.sessions.revoked')` identity key, so wiring both `onSessionsRevokedTransaction` and `onLifecycleNotification` deduplicates automatically.
+
+## Adapter Extras
+
+All suite event mappers accept an optional final `extras` object. `requestId` overrides the mapped request identifier when non-null, and `metadata` shallow-merges after the mapped keys. When provided, `actor` replaces the mapped actor. `masquerade` is applied last and supplies the actual actor and optional effective actor. `scopeType` customizes the Access Control scope (default `team`) or a password confirmation scope (default `resource` when `scope` is supplied). With no extras the mapper uses its own defaults. The mapper returns an event input for the host to record.
+
+The [adapter input types](https://github.com/Kevinjohn/oss-adonisjs-audit-log/blob/main/src/types.ts) document individual payload variants and required fields.
