@@ -219,8 +219,8 @@ Configuration and programmer-contract errors throw `InvalidArgumentsException` o
 - [Schema & operations guide](docs/guide/schema-and-operations.md)
 - [User-story catalogue](user-stories/README.md)
 - [Architecture decisions](DECISIONS.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
+- [Contributing](.github/CONTRIBUTING.md)
+- [Security policy](.github/SECURITY.md)
 - [Changelog](CHANGELOG.md)
 
 ## Licence

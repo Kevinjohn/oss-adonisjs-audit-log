@@ -3,9 +3,6 @@ import { defineConfig } from 'vitepress'
 const repository = 'https://github.com/Kevinjohn/oss-adonisjs-audit-log'
 
 export default defineConfig({
-  srcDir: 'docs',
-  outDir: 'docs/.vitepress/dist',
-  cacheDir: 'docs/.vitepress/cache',
   title: 'AdonisJS Audit Log',
   description:
     'Explicit transactional security and domain audit logging for AdonisJS 7 and Lucid on SQLite and PostgreSQL 16',

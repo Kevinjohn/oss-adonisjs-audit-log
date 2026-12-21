@@ -87,7 +87,6 @@ test.group('Package exports', () => {
       assert.ok(entries.includes('package.json'))
       assert.ok(entries.includes('README.md'))
       assert.ok(entries.includes('LICENSE.md'))
-      assert.ok(entries.includes('SECURITY.md'))
       assert.ok(entries.includes('CHANGELOG.md'))
       assert.ok(entries.includes('build/index.js'))
       assert.ok(entries.includes('build/index.d.ts'))

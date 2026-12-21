@@ -5,7 +5,6 @@
     "build",
     "tmp/**",
     "tests/fixtures/**",
-    "docs/.vitepress/**",
     "tests/**",
     "bin/**",
     "examples/**",
