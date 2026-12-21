@@ -1,11 +1,33 @@
-node_modules/
-build/
-coverage/
-tmp/
-*.tgz
+# Common to the Kevinjohn AdonisJS packages
+node_modules
+.pnpm-store/
+coverage
 .DS_Store
-.conventions-review/
-docs/.vitepress/dist/
-docs/.vitepress/cache/
-docs/reference/api/
+.idea
+.vscode/
+*.log
+build
+dist
+package-lock.json
 .env
+.env.*
+!.env.example
+*.tgz
+/tmp/
+# Local agent tools and instructions (untracked by design)
+.claude/
+.codex/
+/AGENTS.md
+/CLAUDE.md
+# Private planning and review documents, never committed or packed
+PLAN*.md
+__*.md
+/plans/
+docs/maintainers/design/prd*.md
+docs/maintainers/reviews/
+docs/reference/api
+docs/.vitepress/cache
+docs/.vitepress/dist
+
+# Repository-specific
+.conventions-review/
