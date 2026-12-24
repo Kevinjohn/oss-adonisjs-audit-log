@@ -16,7 +16,7 @@ Rolling your own `audit_events` table looks simple until a bad metadata payload 
 Install the package from GitHub Releases and run AdonisJS configure:
 
 ```sh
-pnpm add https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.3/kevinjohn-adonisjs-audit-log-0.2.3.tgz
+pnpm add https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.4/kevinjohn-adonisjs-audit-log-0.2.4.tgz
 node ace configure @kevinjohn/adonisjs-audit-log
 node ace migration:run
 ```
