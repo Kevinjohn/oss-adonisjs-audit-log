@@ -1,7 +1,7 @@
 {
   "name": "@kevinjohn/adonisjs-audit-log",
   "description": "Explicit transactional security and domain audit logging for AdonisJS 7 and Lucid on SQLite and PostgreSQL 16",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "engines": {
     "node": ">=24.11.1"
   },
