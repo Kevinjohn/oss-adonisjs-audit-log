@@ -204,7 +204,7 @@ Configuration and programmer-contract errors throw `InvalidArgumentsException` o
 
 ## Supported versions
 
-- **Node.js:** `>= 24.0.0`
+- **Node.js:** `>= 24.11.1`
 - **AdonisJS Core:** `^7.0.0`
 - **AdonisJS Lucid:** `^22.0.0`
 - **Luxon:** `^3.0.0` (Lucid 22 requires `^3.4.4`)
