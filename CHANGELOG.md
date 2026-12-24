@@ -2,6 +2,10 @@
 
 All notable changes to `@kevinjohn/adonisjs-audit-log` are documented in this file.
 
+## Unreleased
+
+- Require Node.js 24.11.1 or later.
+
 ## 0.2.3 - 2026-12-17
 
 ### Tooling
