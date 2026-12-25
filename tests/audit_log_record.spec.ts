@@ -79,41 +79,74 @@ test.group('AuditLog.record and recordMany', () => {
     assert,
     cleanup,
   }) => {
-    const fixture = await makeTestAuditFixture()
+    const fixed = DateTime.fromISO('2026-12-11T15:30:00.123Z', { zone: 'utc' })
+    const fixture = await makeTestAuditFixture({ clock: () => fixed })
     cleanup(() => fixture.close())
+    await fixture.db.connection('primary').schema.createTable('account_state', (table) => {
+      table.integer('id').primary()
+      table.string('email').notNullable()
+    })
+    await fixture.db.table('account_state').insert({ id: 1, email: 'before@example.test' })
+
+    const event = {
+      action: 'account.email.changed',
+      outcome: 'succeeded' as const,
+      source: 'account-kit',
+      operationId: 'email-change-1',
+      requestId: 'request-1',
+      actor: { kind: 'operator' as const, id: 'operator-8', incarnation: 'operator-session-2' },
+      effectiveActor: {
+        id: 'user-42',
+        incarnation: 'user-session-9',
+        modeId: 'masquerade-6',
+        access: 'view' as const,
+      },
+      scope: { type: 'team', id: 'team-3' },
+      subject: { type: 'user', id: 'user-42' },
+      metadata: { previousEmail: 'before@example.test', nextEmail: 'after@example.test' },
+    }
 
     await assert.rejects(async () => {
       await fixture.db.transaction(async (trx) => {
-        await fixture.auditLog.record(
-          {
-            action: 'account.email.changed',
-            outcome: 'succeeded',
-            source: 'account-kit',
-            actor: { kind: 'user', id: '1' },
-          },
-          { client: trx }
-        )
+        await trx.from('account_state').where('id', 1).update({ email: 'after@example.test' })
+        await fixture.auditLog.record(event, { client: trx })
         throw new RuntimeException('intentional rollback')
       })
     }, /intentional rollback/)
 
+    const rolledBackAccount = await fixture.db.from('account_state').where('id', 1).first()
+    assert.equal(rolledBackAccount?.email, 'before@example.test')
     const afterRollback = await fixture.auditLog.list()
     assert.equal(afterRollback.items.length, 0)
 
     await fixture.db.transaction(async (trx) => {
-      await fixture.auditLog.record(
-        {
-          action: 'account.email.changed',
-          outcome: 'succeeded',
-          source: 'account-kit',
-          actor: { kind: 'user', id: '1' },
-        },
-        { client: trx }
-      )
+      await trx.from('account_state').where('id', 1).update({ email: 'after@example.test' })
+      await fixture.auditLog.record(event, { client: trx })
     })
 
+    const committedAccount = await fixture.db.from('account_state').where('id', 1).first()
+    assert.equal(committedAccount?.email, 'after@example.test')
     const afterCommit = await fixture.auditLog.list()
     assert.equal(afterCommit.items.length, 1)
+    assert.deepEqual(afterCommit.items[0], {
+      id: afterCommit.items[0].id,
+      recordedAt: '2026-12-11T15:30:00.123Z',
+      action: 'account.email.changed',
+      outcome: 'succeeded',
+      source: 'account-kit',
+      operationId: 'email-change-1',
+      requestId: 'request-1',
+      actor: { kind: 'operator', id: 'operator-8', incarnation: 'operator-session-2' },
+      effectiveActor: {
+        id: 'user-42',
+        incarnation: 'user-session-9',
+        modeId: 'masquerade-6',
+        access: 'view',
+      },
+      scope: { type: 'team', id: 'team-3' },
+      subject: { type: 'user', id: 'user-42' },
+      metadata: { previousEmail: 'before@example.test', nextEmail: 'after@example.test' },
+    })
   })
 
   test('deduplicates repeated (source, operationId, action) without aborting a PostgreSQL transaction', async ({
