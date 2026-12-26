@@ -30,7 +30,7 @@ async function listMarkdown(directory: string): Promise<string[]> {
 }
 
 await access(join(docsDir, 'reference/api/index.md'))
-await access(join(docsDir, '.vitepress/dist/index.html'))
+await access(join(docsDir, 'dist/index.html'))
 
 const files = [join(root, 'README.md'), ...(await listMarkdown(docsDir))]
 const missing: string[] = []
