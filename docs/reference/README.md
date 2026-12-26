@@ -1,6 +1,6 @@
 # API Reference
 
-This section documents the public API of `0.2.4`.
+This section documents the public API of `0.2.5`.
 
 Public package subpaths:
 

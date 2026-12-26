@@ -2,6 +2,10 @@
 
 All notable changes to `@kevinjohn/adonisjs-audit-log` are documented in this file.
 
+## 0.2.5 - 2026-12-26
+
+- Extend the tests for actor metadata and rollback inside the caller's transaction. The published code is unchanged.
+
 ## 0.2.4 - 2026-12-24
 
 - Require Node.js 24.11.1 or later.
