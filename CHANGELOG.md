@@ -2,10 +2,11 @@
 
 All notable changes to `@kevinjohn/adonisjs-audit-log` are documented in this file.
 
-## Unreleased
+## 0.2.6 - 2026-12-27
 
 - Move the guides and generated API reference to Astro Starlight. The documentation build checks
-  local links, assets and heading anchors in the downloadable site.
+  local links, assets and heading anchors in the downloadable site. The published code
+  is unchanged.
 
 ## 0.2.5 - 2026-12-26
 
