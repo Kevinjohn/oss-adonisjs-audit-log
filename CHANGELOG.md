@@ -2,6 +2,11 @@
 
 All notable changes to `@kevinjohn/adonisjs-audit-log` are documented in this file.
 
+## Unreleased
+
+- Move the guides and generated API reference to Astro Starlight. The documentation build checks
+  local links, assets and heading anchors in the downloadable site.
+
 ## 0.2.5 - 2026-12-26
 
 - Extend the tests for actor metadata and rollback inside the caller's transaction. The published code is unchanged.

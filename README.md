@@ -213,7 +213,7 @@ Configuration and programmer-contract errors throw `InvalidArgumentsException` o
 
 ## Documentation & Community
 
-- [Documentation site](https://kevinjohn.github.io/oss-adonisjs-audit-log/) ([source](docs/README.md))
+- [Searchable documentation](https://kevinjohn.github.io/oss-adonisjs-audit-log/) ([source](docs/README.md))
 - [Working examples & cookbook](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/blob/main/docs/cookbook/audit-log.md) (API, Hypermedia, Inertia React, and Inertia Vue)
 - [Security & redaction guide](docs/guide/security-and-redaction.md)
 - [Schema & operations guide](docs/guide/schema-and-operations.md)

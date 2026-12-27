@@ -15,7 +15,8 @@ Use Node.js 24 (24.11.1 or later) and pnpm 11.29.1. Install dependencies with `p
 | `pnpm build`              | Builds ESM output, `.d.ts` declarations, stubs, and Ace command index                   |
 | `pnpm test:built-exports` | Builds and verifies every public export, declaration, and packed archive file           |
 | `pnpm test:consumer`      | Packs `.tgz` and runs isolated consumer tests across `floor \| latest` × `sqlite \| pg` |
-| `pnpm docs:build`         | Generates TypeDoc API reference and builds VitePress docs                               |
+| `pnpm docs:build`         | Generates TypeDoc API reference and builds the Astro Starlight site                     |
+| `pnpm docs:preview`       | Serves the built site locally with search enabled.                                      |
 | `pnpm docs:check`         | Verifies generated docs and checks for broken relative links                            |
 | `pnpm check`              | Runs formatting, lint, typecheck and the covered SQLite suite                           |
 | `pnpm check:changed`      | Runs repository quality checks (`--static` for format, lint, typecheck only)            |
