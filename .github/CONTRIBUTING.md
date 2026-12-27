@@ -19,7 +19,7 @@ Use Node.js 24 (24.11.1 or later) and pnpm 11.29.1. Install dependencies with `p
 | `pnpm docs:preview`       | Serves the built site locally with search enabled.                                      |
 | `pnpm docs:check`         | Verifies generated docs and checks for broken relative links                            |
 | `pnpm check`              | Runs formatting, lint, typecheck and the covered SQLite suite                           |
-| `pnpm check:changed`      | Runs repository quality checks (`--static` for format, lint, typecheck only)            |
+| `pnpm check:changed`      | Checks the files changed since `origin/main`; `--static` leaves out suites and builds   |
 
 ## PostgreSQL 16 tests
 
