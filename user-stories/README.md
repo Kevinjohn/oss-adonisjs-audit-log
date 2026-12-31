@@ -1,6 +1,6 @@
 # Audit Log user stories
 
-This initial catalogue covers 14 workflows in 6 areas at source revision `796faf4b38edbae7d85d522d25a49c0664d81ac3`. Follow the [shared reference](REFERENCE.md), [decision gaps](GAPS.md), [coverage matrix](COVERAGE.md), and [story template](TEMPLATE.md).
+This catalogue covers 15 workflows in 6 areas at reviewed source revision [`ddb8a259306d0c01ebec38b00a981055bdcbb3cf`](https://github.com/Kevinjohn/oss-adonisjs-audit-log/commit/ddb8a259306d0c01ebec38b00a981055bdcbb3cf). It carries forward the 14 stories first catalogued at `796faf4b38edbae7d85d522d25a49c0664d81ac3` and adds a package-maintainer verification action. The test runner now rejects empty, skipped and pending runs. The catalogue records availability independently of individual check results. Follow the [shared reference](REFERENCE.md), [decision gaps](GAPS.md), [coverage matrix](COVERAGE.md), and [story template](TEMPLATE.md).
 
 ## Setup
 
@@ -39,6 +39,7 @@ This initial catalogue covers 14 workflows in 6 areas at source revision `796faf
 | [US-OPS-01](operations/US-OPS-01-export-audit-events-from-ace.md)         | Export audit events from Ace         | Operator with Ace access and a bootable app with a migrated audit database | Operator |
 | [US-OPS-02](operations/US-OPS-02-prune-old-rows-from-application-code.md) | Prune old rows from application code | Host developer with a booted manager or an explicit supported Lucid client | Current  |
 | [US-OPS-03](operations/US-OPS-03-run-retention-from-ace.md)               | Run retention from Ace               | Operator with Ace access and a bootable app with a migrated audit database | Operator |
+| [US-OPS-04](operations/US-OPS-04-verify-package-and-consumers.md)         | Verify package and packed consumers  | Package maintainer with the supported toolchain and selected databases     | Operator |
 
 ## Testing
 
