@@ -2,6 +2,12 @@
 
 All notable changes to `@kevinjohn/adonisjs-audit-log` are documented in this file.
 
+## 0.2.7 - 2026-12-31
+
+### Changed
+
+- Document how to verify audit records in the package and in a consuming application.
+
 ## 0.2.6 - 2026-12-27
 
 - Move the guides and generated API reference to Astro Starlight. The documentation build checks
